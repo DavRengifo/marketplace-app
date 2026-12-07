@@ -12,7 +12,7 @@ defaults:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     env:
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
@@ -31,7 +31,7 @@ jobs:
       - run: npm test -- --no-coverage
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: test
 
     steps:
