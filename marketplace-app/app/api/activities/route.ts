@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { redis } from "@/lib/redis";
+import { cacheGet, cacheSet, cacheIncr } from "@/lib/redis";
 import seedActivities from "@/lib/seed-activities.json";
 import { NextRequest } from "next/server";
 
@@ -16,11 +16,11 @@ export async function GET(req: NextRequest) {
   const skip = (page - 1) * limit;
 
   // Get cache version of the data if exists
-  const version = (await redis.get<string>("activities:version")) || "1";
+  const version = (await cacheGet<string>("activities:version")) || "1";
 
   // Caching with Redis : create UNIQUE cache key and checking if we have cached data for this key.
   const cacheKey = `activities:v${version}:${page}:${limit}:${category}:${location}:${sort}`;
-  const cached = await redis.get(cacheKey);
+  const cached = await cacheGet(cacheKey);
 
   if (cached) {
     return Response.json(cached);
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
   };
 
   // Save cache for 60 seconds
-  await redis.set(cacheKey, response, { ex: 60 });
+  await cacheSet(cacheKey, response, 60);
 
   return Response.json(response);
 }
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Increment version on any write to invalidate all cached pages atomically
-    await redis.incr("activities:version");
+    await cacheIncr("activities:version");
 
     return Response.json({ message: "database reset and seeded" });
 }

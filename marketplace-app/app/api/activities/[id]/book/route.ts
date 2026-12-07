@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { redis } from "@/lib/redis";
+import { cacheIncr } from "@/lib/redis";
 import { auth } from "@/auth";
 import { isValidStartTime } from "@/lib/booking-utils";
 
@@ -65,7 +65,7 @@ export async function POST(
   });
 
   // cache invalidation
-  await redis.incr("activities:version");
+  await cacheIncr("activities:version");
 
   return Response.json(activity);
 }
