@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { redis } from "@/lib/redis";
+import { cacheGet, cacheSet } from "@/lib/redis";
 
 export async function GET() {
-    const version = (await redis.get<string>("activities:version")) || "1";
+    const version = (await cacheGet<string>("activities:version")) || "1";
     const cacheKey = `filters:version:${version}`;
-    const cached = await redis.get(cacheKey);
+    const cached = await cacheGet(cacheKey);
 
     if (cached) {
         return Response.json(cached);
@@ -26,7 +26,7 @@ export async function GET() {
         categories: categories.map((c) => c.category),
     };
 
-    await redis.set(cacheKey, response, { ex: 60 * 60 });
+    await cacheSet(cacheKey, response, 60 * 60);
 
     return Response.json(response);
 }

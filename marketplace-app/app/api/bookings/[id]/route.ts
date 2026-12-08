@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { isValidStartTime } from "@/lib/booking-utils";
-import { redis } from "@/lib/redis";
+import { cacheIncr } from "@/lib/redis";
 
 function getDeadline(bookingDate: Date, startTime: string | null, cancellationText: string | null): Date {
     const hoursMatch = cancellationText?.match(/(\d+)\s*hours?/i);
@@ -70,7 +70,7 @@ export async function DELETE(
         },
     });
 
-    await redis.incr("activities:version");
+    await cacheIncr("activities:version");
 
     return Response.json({ success: true });
 }
