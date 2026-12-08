@@ -202,7 +202,7 @@ npm run dev
 ## Testing
 
 ```bash
-# Unit tests (Jest — pure utility functions)
+# Unit + API tests (Jest)
 npm test
 
 # E2E tests (Playwright — requires dev server running)
@@ -210,11 +210,13 @@ npm run dev           # in one terminal
 npx playwright test   # in another
 ```
 
-**Unit tests** cover 5 pure functions in `lib/booking-utils.ts`: slot availability, past booking detection, cancellation deadline, and input validation — 36 tests total.
+**Unit tests** cover 5 pure functions in `lib/booking-utils.ts`: slot availability, past booking detection, cancellation deadline, and input validation — 36 tests.
 
-**E2E tests** cover the unauthenticated happy path: home page loads with activity cards, and the location filter correctly narrows results.
+**Cache fallback tests** simulate a full Redis outage and check that the cache helpers never throw and that `GET /api/activities` and `GET /api/filters` still answer 200 from Postgres — 5 tests.
 
-**CI:** GitHub Actions runs Jest on every push to `main`, then Playwright if Jest passes.
+**E2E tests** cover the unauthenticated happy path: home page loads with activity cards, and the location filter correctly narrows results — 2 tests.
+
+**CI:** GitHub Actions runs all 43 tests on every push and pull request to `main`: Jest first, then Playwright against the production build if Jest passes.
 
 ---
 
@@ -248,6 +250,7 @@ lib/
   redis.ts                        # Upstash Redis client
 __tests__/
   booking-utils.test.ts           # 36 Jest unit tests
+  cache-fallback.test.ts          # 5 Jest tests: Redis outage fallback
 e2e-tests/
   home.spec.ts                    # Playwright E2E tests
 ```
