@@ -171,7 +171,7 @@ export default function Home() {
 
             <div className="hero-stats" aria-label="Marketplace highlights">
               <div>
-                <span>{activities.length || 6}+</span>
+                <span>{mapActivities.length || 6}+</span>
                 Curated activities
               </div>
               <div>
