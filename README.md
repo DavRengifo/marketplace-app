@@ -160,12 +160,12 @@ flowchart LR
 
 ## Running locally
 
-**Prerequisites:** Node.js 20+, a Neon account, an Upstash account, a GitHub OAuth app.
+**Prerequisites:** Node.js 24, a Neon account, an Upstash account, a GitHub OAuth app.
 
 ```bash
 # 1. Clone and install
 git clone https://github.com/DavRengifo/marketplace-app.git
-cd marketplace-app
+cd marketplace-app/marketplace-app
 npm install
 
 # 2. Configure environment — copy and fill in your values
@@ -218,9 +218,13 @@ npx playwright test   # in another
 
 **CI:** GitHub Actions runs all 43 tests on every push and pull request to `main`: Jest first, then Playwright against the production build if Jest passes.
 
+See [TESTING.md](marketplace-app/TESTING.md) for every test case, the test pyramid, the CI pipeline and how to run each suite.
+
 ---
 
 ## Project structure
+
+The Next.js app lives in `marketplace-app/`; paths below are relative to it.
 
 ```
 app/
