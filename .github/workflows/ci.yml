@@ -12,17 +12,18 @@ defaults:
 
 jobs:
   test:
+    # same runner as e2e: ubuntu-latest is 26.04, which Playwright does not support yet
     runs-on: ubuntu-24.04
 
     env:
       DATABASE_URL: postgresql://user:pass@localhost:5432/db
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: marketplace-app/package.json
           cache: npm
           cache-dependency-path: marketplace-app/package-lock.json
 
@@ -31,15 +32,16 @@ jobs:
       - run: npm test -- --no-coverage
 
   e2e:
+    # ubuntu-latest is 26.04, which Playwright does not support yet
     runs-on: ubuntu-24.04
     needs: test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: marketplace-app/package.json
           cache: npm
           cache-dependency-path: marketplace-app/package-lock.json
 
