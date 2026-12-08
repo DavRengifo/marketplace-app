@@ -15,7 +15,8 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: "npm run dev",
+        // CI tests the production build (built in the previous step), like Vercel serves it
+        command: process.env.CI ? "npm run start" : "npm run dev",
         url: "http://localhost:3000",
         stdout: "ignore",
         stderr: "pipe",
