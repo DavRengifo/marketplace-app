@@ -210,13 +210,13 @@ npm run dev           # in one terminal
 npx playwright test   # in another
 ```
 
-**Unit tests** cover 5 pure functions in `lib/booking-utils.ts`: slot availability, past booking detection, cancellation deadline, and input validation — 36 tests.
+**Unit tests** cover 5 pure functions in `lib/booking-utils.ts`: slot availability, past booking detection, cancellation deadline, and input validation.
 
-**Cache fallback tests** simulate a full Redis outage and check that the cache helpers never throw and that `GET /api/activities` and `GET /api/filters` still answer 200 from Postgres — 5 tests.
+**Cache fallback tests** simulate a full Redis outage and check that the cache helpers never throw and that `GET /api/activities` and `GET /api/filters` still answer 200 from Postgres.
 
-**E2E tests** cover the unauthenticated happy path: home page loads with activity cards, and the location filter correctly narrows results — 2 tests.
+**E2E tests** cover the unauthenticated happy path: home page loads with activity cards, and the location filter correctly narrows results, even when requests answer out of order.
 
-**CI:** GitHub Actions runs all 43 tests on every push and pull request to `main`: Jest first, then Playwright against the production build if Jest passes.
+**CI:** GitHub Actions runs every test on every push and pull request to `main`: Jest first, then Playwright against the production build if Jest passes.
 
 See [TESTING.md](marketplace-app/TESTING.md) for every test case, the test pyramid, the CI pipeline and how to run each suite.
 
@@ -253,8 +253,8 @@ lib/
   prisma.ts                       # Prisma singleton
   redis.ts                        # Upstash Redis client
 __tests__/
-  booking-utils.test.ts           # 36 Jest unit tests
-  cache-fallback.test.ts          # 5 Jest tests: Redis outage fallback
+  booking-utils.test.ts           # Jest unit tests: booking rules
+  cache-fallback.test.ts          # Jest tests: Redis outage fallback
 e2e-tests/
   home.spec.ts                    # Playwright E2E tests
 ```

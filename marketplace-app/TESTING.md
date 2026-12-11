@@ -1,22 +1,22 @@
 # Testing
 
-Harbor is covered by **43 automated tests**. They run in GitHub Actions on every push and pull request to `main`, so no change is merged without being checked.
+Harbor is covered by **44 automated tests**. They run in GitHub Actions on every push and pull request to `main`, so no change is merged without being checked.
 
 | Test family | What it protects | Tool | Tests |
 | --- | --- | --- | --- |
 | [Booking rules](#1-booking-rules--36-unit-tests) | Time slots, dates, times, cancellation deadline | Jest | 36 |
 | [Cache resilience](#2-cache-resilience--5-tests) | The site stays up when Redis is down | Jest | 5 |
-| [User journeys](#3-user-journeys-in-a-real-browser--2-e2e-tests) | Home page and location filter, in a real browser | Playwright | 2 |
-| **Total** | | | **43** |
+| [User journeys](#3-user-journeys-in-a-real-browser--3-e2e-tests) | Home page and location filter, in a real browser | Playwright | 3 |
+| **Total** | | | **44** |
 
-The 41 Jest tests run in under a second, with no database or network access. The 2 Playwright tests start the full application and drive a Chrome browser.
+The 41 Jest tests run in under a second, with no database or network access. The 3 Playwright tests start the full application and drive a Chrome browser.
 
 ## Test pyramid
 
 | Level | Tests | What runs | Speed |
 | --- | --- | --- | --- |
-| End-to-end | 2 | Real browser, full application (UI, API, cache, database) | Slowest, most realistic |
-| API integration | 5 | `/api/activities` and `/api/filters` with a simulated Redis outage | Fast |
+| End-to-end | 3 | Real browser, full application (UI, API, cache, database) | Slowest, most realistic |
+| Route tests (Redis and Prisma mocked) | 5 | `/api/activities` and `/api/filters` with a simulated Redis outage | Fast |
 | Unit | 36 | Pure booking functions in isolation | Fastest, most targeted |
 
 A wrong calculation in a booking rule is caught by unit tests in under a second; a page that no longer renders is caught by end-to-end tests.
@@ -118,7 +118,7 @@ File: `__tests__/cache-fallback.test.ts` · code under test: `lib/redis.ts`, `ap
 
 **Proof the tests matter.** Run against the code before the fix, all 5 tests fail: tests d and e stop on the `fetch failed` error that caused the 500s in production. Against the fixed code, they all pass.
 
-## 3. User journeys in a real browser — 2 E2E tests
+## 3. User journeys in a real browser — 3 E2E tests
 
 These tests open Harbor in a real Chrome browser, as a visitor would, and check what appears on screen. They exercise the whole stack: UI, API, cache and database.
 
@@ -128,15 +128,16 @@ File: `e2e-tests/home.spec.ts` · tool: Playwright · config: `playwright.config
 | --- | --- | --- |
 | 1 | Open the home page | At least one activity card is displayed |
 | 2 | Pick a location in the "Location" filter | Every displayed activity shows that location, and the list is not empty |
+| 3 | Pick a location while the initial unfiltered request is held back for 3 s | The late unfiltered answer does not replace the filtered results (regression test for a request race) |
 
-These tests need a real database and credentials (environment variables). In CI a failed test is retried once to absorb network hiccups, and Playwright keeps a trace (screenshots and steps) of any failure.
+These tests need a real database and credentials (environment variables). In CI a failed test is retried once to absorb network hiccups, and whenever an attempt fails, even if the retry passes, the Playwright traces and HTML report are published as an artifact of the run, kept for 14 days.
 
 ## 4. Continuous integration (GitHub Actions)
 
 Workflow: `.github/workflows/ci.yml`, at the repository root; every step runs in `marketplace-app/`. Two jobs run in sequence, the second only if the first passes:
 
 1. **Unit and API tests:** install dependencies, then `npm test` (41 Jest tests). No secrets needed: a placeholder `DATABASE_URL` is enough because these tests never connect.
-2. **End-to-end tests:** install Chrome, build the app for production, then run the 2 Playwright tests against that build. Database, Redis and GitHub OAuth credentials come from encrypted repository secrets, never from the code.
+2. **End-to-end tests:** install Chrome, build the app for production, then run the 3 Playwright tests against that build. Database, Redis and GitHub OAuth credentials come from encrypted repository secrets, never from the code.
 
 The Node version (24.x, the same as Vercel) is declared once, in `package.json` (`engines`), and read by both Vercel and CI. Runners are pinned to Ubuntu 24.04 because `ubuntu-latest` (26.04) is not yet supported by Playwright.
 
@@ -149,6 +150,6 @@ Run every command from `marketplace-app/`, with Node 24.
 | Install dependencies | `npm ci` | 1–2 min | `DATABASE_URL` set (a placeholder works) |
 | Unit and API tests (41) | `npm test -- --no-coverage` | < 1 s | None |
 | A single test file | `npx jest __tests__/cache-fallback.test.ts` | < 1 s | None |
-| End-to-end tests (2) | `npx playwright test` | ~30 s | Database and keys in `.env.local`; Chrome via `npx playwright install chromium` |
+| End-to-end tests (3) | `npx playwright test` | ~30 s | Database and keys in `.env.local`; Chrome via `npx playwright install chromium` |
 
 A successful run ends with a line like `Tests: 41 passed, 41 total`. A failing test is marked with a cross, showing the expected and received values.

@@ -81,6 +81,10 @@ export default function Home() {
   }, [session]);
 
   useEffect(() => {
+    // Cancel the previous request when filters change, so a late answer to an
+    // outdated request can never overwrite the results of the current one.
+    const controller = new AbortController();
+
     const fetchActivities = async () => {
       setLoading(true);
 
@@ -93,22 +97,28 @@ export default function Home() {
           limit: "6",
         });
 
-        const response = await fetch(`/api/activities?${params.toString()}`);
+        const response = await fetch(`/api/activities?${params.toString()}`, {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error("API error");
         }
 
         const data = await response.json();
+        if (controller.signal.aborted) return;
         setActivities(data.results);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error("Fetch error:", error);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchActivities();
+
+    return () => controller.abort();
   }, [category, location, sort, page]);
 
   useEffect(() => {
