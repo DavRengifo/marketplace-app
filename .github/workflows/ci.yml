@@ -72,9 +72,10 @@ jobs:
           AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET }}
           CI: true
 
-      # Keep traces and the HTML report of failed runs (they are lost with the runner otherwise)
+      # Keep traces and the HTML report whenever an attempt failed, even if a retry passed
+      # (they are lost with the runner otherwise); traces only exist for failed attempts
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() && hashFiles('marketplace-app/test-results/**/trace.zip') != '' }}
         with:
           name: playwright-report
           path: |

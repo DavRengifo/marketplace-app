@@ -130,7 +130,7 @@ File: `e2e-tests/home.spec.ts` · tool: Playwright · config: `playwright.config
 | 2 | Pick a location in the "Location" filter | Every displayed activity shows that location, and the list is not empty |
 | 3 | Pick a location while the initial unfiltered request is held back for 3 s | The late unfiltered answer does not replace the filtered results (regression test for a request race) |
 
-These tests need a real database and credentials (environment variables). In CI a failed test is retried once to absorb network hiccups, and when the job fails, the Playwright traces and HTML report are published as an artifact of the run, kept for 14 days.
+These tests need a real database and credentials (environment variables). In CI a failed test is retried once to absorb network hiccups, and whenever an attempt fails, even if the retry passes, the Playwright traces and HTML report are published as an artifact of the run, kept for 14 days.
 
 ## 4. Continuous integration (GitHub Actions)
 
