@@ -148,6 +148,7 @@ flowchart LR
 | | Development | Production |
 |---|---|---|
 | App server | `npm run dev` on `localhost:3000` | Vercel (auto-deploy from `main`) |
+| Functions region | Your machine | Frankfurt (`fra1`), next to Neon and Upstash (`regions` in `vercel.json`) |
 | Database | Neon — same instance | Neon — same instance |
 | Redis | Upstash — same instance | Upstash — same instance |
 | Auth callback | `http://localhost:3000` | Vercel deployment URL |
