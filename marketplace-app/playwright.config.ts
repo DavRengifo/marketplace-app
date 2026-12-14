@@ -19,7 +19,10 @@ export default defineConfig({
     webServer: {
         // CI tests the production build (built in the previous step), like Vercel serves it
         command: process.env.CI ? "npm run start" : "npm run dev",
-        url: "http://localhost:3000",
+        // Ready means the API answers, not the static home page: waiting on a
+        // route that reads the database moves the cold start (Prisma, Neon,
+        // Redis) into this wait, up to 60 s, instead of the first test's 5 s.
+        url: "http://localhost:3000/api/activities?limit=1",
         stdout: "ignore",
         stderr: "pipe",
         reuseExistingServer: !process.env.CI,
