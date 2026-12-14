@@ -1,22 +1,22 @@
 # Testing
 
-Harbor is covered by **44 automated tests**. They run in GitHub Actions on every push and pull request to `main`, so no change is merged without being checked.
+Harbor is covered by **46 automated tests**. They run in GitHub Actions on every push and pull request to `main`, so no change is merged without being checked.
 
 | Test family | What it protects | Tool | Tests |
 | --- | --- | --- | --- |
 | [Booking rules](#1-booking-rules--36-unit-tests) | Time slots, dates, times, cancellation deadline | Jest | 36 |
-| [Cache resilience](#2-cache-resilience--5-tests) | The site stays up when Redis is down | Jest | 5 |
+| [Cache resilience](#2-cache-resilience--7-tests) | The site stays up, and fast, when Redis is down or never answers | Jest | 7 |
 | [User journeys](#3-user-journeys-in-a-real-browser--3-e2e-tests) | Home page and location filter, in a real browser | Playwright | 3 |
-| **Total** | | | **44** |
+| **Total** | | | **46** |
 
-The 41 Jest tests run in under a second, with no database or network access. The 3 Playwright tests start the full application and drive a Chrome browser.
+The 43 Jest tests run in about two seconds, with no database or network access. The 3 Playwright tests start the full application and drive a Chrome browser.
 
 ## Test pyramid
 
 | Level | Tests | What runs | Speed |
 | --- | --- | --- | --- |
 | End-to-end | 3 | Real browser, full application (UI, API, cache, database) | Slowest, most realistic |
-| Route tests (Redis and Prisma mocked) | 5 | `/api/activities` and `/api/filters` with a simulated Redis outage | Fast |
+| Route tests (Redis and Prisma mocked) | 7 | `/api/activities` and `/api/filters` with a Redis that fails or never answers | Fast |
 | Unit | 36 | Pure booking functions in isolation | Fastest, most targeted |
 
 A wrong calculation in a booking rule is caught by unit tests in under a second; a page that no longer renders is caught by end-to-end tests.
@@ -98,11 +98,11 @@ Rule: the value must be a real date in `YYYY-MM-DD` format.
 | 4 | `2025-05-11`, `2026-12-31` | Accepted |
 | 5 | `not-a-date` | Rejected |
 
-## 2. Cache resilience — 5 tests
+## 2. Cache resilience — 7 tests
 
 These tests guarantee the site stays up when the Redis cache is unavailable: pages then read Postgres directly, a little slower, instead of returning an error.
 
-**Why they exist.** Harbor caches activity and filter lists in Upstash Redis for 60 seconds to 1 hour. When Upstash deleted the inactive free database, every cache call failed with `fetch failed`, and `/api/activities` and `/api/filters` returned HTTP 500 although the data was intact in Postgres. The fix makes Redis a pure accelerator: on error, log a warning and behave like an empty cache.
+**Why they exist.** Harbor caches activity and filter lists in Upstash Redis for 60 seconds to 1 hour. When Upstash deleted the inactive free database, every cache call failed with `fetch failed`, and `/api/activities` and `/api/filters` returned HTTP 500 although the data was intact in Postgres. The fix makes Redis a pure accelerator: on error, log a warning and behave like an empty cache. A cache must also fail fast: each Redis call is limited to one attempt and 500 ms, and after a failure Redis is skipped for 30 s, so a Redis that never answers costs at most 500 ms.
 
 File: `__tests__/cache-fallback.test.ts` · code under test: `lib/redis.ts`, `app/api/activities/route.ts`, `app/api/filters/route.ts`.
 
@@ -117,6 +117,15 @@ File: `__tests__/cache-fallback.test.ts` · code under test: `lib/redis.ts`, `ap
 | e | Filters | `GET /api/filters` answers 200 with locations (Lyon, Paris) and categories (Sport, Food) from Postgres |
 
 **Proof the tests matter.** Run against the code before the fix, all 5 tests fail: tests d and e stop on the `fetch failed` error that caused the 500s in production. Against the fixed code, they all pass.
+
+**Redis that never answers.** File: `__tests__/cache-timeout.test.ts`. Here the real Redis client runs, against a network call that hangs until it is cancelled; Prisma is mocked.
+
+| # | Test | What it checks |
+| --- | --- | --- |
+| f | Activities list | `GET /api/activities` answers 200 from Postgres in under a second; Redis is called once (no retry); the `Server-Timing` header reports cache and database durations |
+| g | Filters | `GET /api/filters` answers 200 from Postgres in under a second; Redis is called once |
+
+Removing any part of the fix makes them fail: without the 500 ms limit they hang until the test times out; without the 30 s skip, three successive cache calls take about 1.5 s.
 
 ## 3. User journeys in a real browser — 3 E2E tests
 
@@ -136,7 +145,7 @@ These tests need a real database and credentials (environment variables). In CI 
 
 Workflow: `.github/workflows/ci.yml`, at the repository root; every step runs in `marketplace-app/`. Two jobs run in sequence, the second only if the first passes:
 
-1. **Unit and API tests:** install dependencies, then `npm test` (41 Jest tests). No secrets needed: a placeholder `DATABASE_URL` is enough because these tests never connect.
+1. **Unit and API tests:** install dependencies, then `npm test` (43 Jest tests). No secrets needed: a placeholder `DATABASE_URL` is enough because these tests never connect.
 2. **End-to-end tests:** install Chrome, build the app for production, then run the 3 Playwright tests against that build. Database, Redis and GitHub OAuth credentials come from encrypted repository secrets, never from the code.
 
 The Node version (24.x, the same as Vercel) is declared once, in `package.json` (`engines`), and read by both Vercel and CI. Runners are pinned to Ubuntu 24.04 because `ubuntu-latest` (26.04) is not yet supported by Playwright.
@@ -148,8 +157,8 @@ Run every command from `marketplace-app/`, with Node 24.
 | Goal | Command | Duration | Requirements |
 | --- | --- | --- | --- |
 | Install dependencies | `npm ci` | 1–2 min | `DATABASE_URL` set (a placeholder works) |
-| Unit and API tests (41) | `npm test -- --no-coverage` | < 1 s | None |
+| Unit and API tests (43) | `npm test -- --no-coverage` | ~2 s | None |
 | A single test file | `npx jest __tests__/cache-fallback.test.ts` | < 1 s | None |
 | End-to-end tests (3) | `npx playwright test` | ~30 s | Database and keys in `.env.local`; Chrome via `npx playwright install chromium` |
 
-A successful run ends with a line like `Tests: 41 passed, 41 total`. A failing test is marked with a cross, showing the expected and received values.
+A successful run ends with a line like `Tests: 43 passed, 43 total`. A failing test is marked with a cross, showing the expected and received values.
