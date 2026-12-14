@@ -33,3 +33,10 @@ export async function cacheIncr(key: string): Promise<void> {
         console.warn(`[cache] INCR ${key} failed:`, error);
     }
 }
+
+// The version key only exists after the first write, and INCR then creates it
+// with value 1. Defaulting to 0 (not 1) makes that first write change the
+// version, so it actually invalidates the keys cached before it.
+export async function cacheVersion(): Promise<string> {
+    return String((await cacheGet<number>("activities:version")) ?? 0);
+}

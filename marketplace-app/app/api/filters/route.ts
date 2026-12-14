@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { cacheGet, cacheSet } from "@/lib/redis";
+import { cacheGet, cacheSet, cacheVersion } from "@/lib/redis";
 
 export async function GET() {
-    const version = (await cacheGet<string>("activities:version")) || "1";
+    const version = await cacheVersion();
     const cacheKey = `filters:version:${version}`;
     const cached = await cacheGet(cacheKey);
 

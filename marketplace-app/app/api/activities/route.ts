@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { cacheGet, cacheSet, cacheIncr } from "@/lib/redis";
+import { cacheGet, cacheSet, cacheIncr, cacheVersion } from "@/lib/redis";
 import seedActivities from "@/lib/seed-activities.json";
 import { NextRequest } from "next/server";
 
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const skip = (page - 1) * limit;
 
   // Get cache version of the data if exists
-  const version = (await cacheGet<string>("activities:version")) || "1";
+  const version = await cacheVersion();
 
   // Caching with Redis : create UNIQUE cache key and checking if we have cached data for this key.
   const cacheKey = `activities:v${version}:${page}:${limit}:${category}:${location}:${sort}`;
