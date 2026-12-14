@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { cacheGet, cacheSet, cacheIncr, cacheVersion } from "@/lib/redis";
+import { createServerTiming } from "@/lib/server-timing";
 import seedActivities from "@/lib/seed-activities.json";
 import { NextRequest } from "next/server";
 
@@ -14,16 +15,17 @@ export async function GET(req: NextRequest) {
   const sort = searchParams.get("sort");
 
   const skip = (page - 1) * limit;
+  const timing = createServerTiming();
 
   // Get cache version of the data if exists
-  const version = await cacheVersion();
+  const version = await timing.time("cache", () => cacheVersion());
 
   // Caching with Redis : create UNIQUE cache key and checking if we have cached data for this key.
   const cacheKey = `activities:v${version}:${page}:${limit}:${category}:${location}:${sort}`;
-  const cached = await cacheGet(cacheKey);
+  const cached = await timing.time("cache", () => cacheGet(cacheKey));
 
   if (cached) {
-    return Response.json(cached);
+    return Response.json(cached, { headers: timing.headers() });
   }
 
   type WhereClause = {
@@ -61,12 +63,14 @@ export async function GET(req: NextRequest) {
     orderBy.createdAt = "desc"; // default
   }
 
-  const activities = await prisma.activity.findMany({
-    where,
-    orderBy,
-    skip,
-    take: limit,
-  });
+  const activities = await timing.time("db", () =>
+    prisma.activity.findMany({
+      where,
+      orderBy,
+      skip,
+      take: limit,
+    })
+  );
     
   // mapping Decimal → number
   const formatted = activities.map((a) => ({
@@ -81,9 +85,9 @@ export async function GET(req: NextRequest) {
   };
 
   // Save cache for 60 seconds
-  await cacheSet(cacheKey, response, 60);
+  await timing.time("cache", () => cacheSet(cacheKey, response, 60));
 
-  return Response.json(response);
+  return Response.json(response, { headers: timing.headers() });
 }
 
 

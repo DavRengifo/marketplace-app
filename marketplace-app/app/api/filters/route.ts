@@ -1,16 +1,19 @@
 import { prisma } from "@/lib/prisma";
 import { cacheGet, cacheSet, cacheVersion } from "@/lib/redis";
+import { createServerTiming } from "@/lib/server-timing";
 
 export async function GET() {
-    const version = await cacheVersion();
+    const timing = createServerTiming();
+
+    const version = await timing.time("cache", () => cacheVersion());
     const cacheKey = `filters:version:${version}`;
-    const cached = await cacheGet(cacheKey);
+    const cached = await timing.time("cache", () => cacheGet(cacheKey));
 
     if (cached) {
-        return Response.json(cached);
+        return Response.json(cached, { headers: timing.headers() });
     }
 
-    const [locations, categories] = await Promise.all ([
+    const [locations, categories] = await timing.time("db", () => Promise.all ([
         prisma.activity.findMany({
             select: { location: true },
             distinct: ["location"],
@@ -19,14 +22,14 @@ export async function GET() {
             select: { category: true },
             distinct: ["category"],
         })
-    ]);
+    ]));
 
     const response = {
         locations: locations.map((l) => l.location),
         categories: categories.map((c) => c.category),
     };
 
-    await cacheSet(cacheKey, response, 60 * 60);
+    await timing.time("cache", () => cacheSet(cacheKey, response, 60 * 60));
 
-    return Response.json(response);
+    return Response.json(response, { headers: timing.headers() });
 }
