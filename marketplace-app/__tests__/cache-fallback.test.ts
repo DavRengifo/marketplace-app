@@ -24,7 +24,7 @@ jest.mock("@/lib/prisma", () => ({
     },
 }));
 
-import { cacheGet, cacheSet, cacheIncr } from "@/lib/redis";
+import { cacheGet, cacheSet, cacheIncr, resetCacheCircuit } from "@/lib/redis";
 import { prisma } from "@/lib/prisma";
 import { GET as getActivities } from "@/app/api/activities/route";
 import { GET as getFilters } from "@/app/api/filters/route";
@@ -35,6 +35,7 @@ let warnSpy: jest.SpyInstance;
 
 beforeEach(() => {
     findMany.mockReset();
+    resetCacheCircuit();
     warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
 });
 
