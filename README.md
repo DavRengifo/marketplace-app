@@ -159,6 +159,28 @@ flowchart LR
 
 ---
 
+## Performance
+
+Both API routes return a `Server-Timing` header (`cache;dur=…, db;dur=…`), visible in the browser dev tools. Measured in production, from France, in December 2026:
+
+| Path | Server time |
+|---|---|
+| Postgres query (Neon) | 4–6 ms |
+| Cached response: 2 Redis calls (version + read) | ~6 ms, with occasional spikes (139 ms seen once) |
+| Uncached response: 3 Redis calls + 1 Postgres query | 15–52 ms |
+
+Moving the Vercel functions from Washington (`iad1`) to Frankfurt (`fra1`), next to Neon and Upstash, cut the response time seen from France (median of 5 requests):
+
+| Request | `iad1` | `fra1` |
+|---|---|---|
+| `/api/activities`, not cached | 514 ms | 71 ms |
+| `/api/activities`, cached | 345 ms | 65 ms |
+| `/api/filters`, cached | 326 ms | 59 ms |
+
+At this data volume, the cache does not reduce latency: a cached response costs about as much as the Postgres query it replaces, and an uncached one pays for both. It stays because it would pay off with heavier queries or more traffic, and it reduces the load on Neon. If Redis fails or stalls, the routes stop waiting for it after 500 ms and answer from Postgres (see [TESTING.md](marketplace-app/TESTING.md)).
+
+---
+
 ## Running locally
 
 **Prerequisites:** Node.js 24, a Neon account, an Upstash account, a GitHub OAuth app.
